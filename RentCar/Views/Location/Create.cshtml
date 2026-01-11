@@ -1,0 +1,178 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+@model RentCar.DTOs.CreateLocationDto
+@{
+    ViewData["Title"] = "Louer une voiture";
+    var voiture = ViewBag.Voiture as RentCar.DTOs.VoitureDTO;
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <h2 class="mb-4">
+                <i class="bi bi-calendar-check text-primary"></i> Nouvelle Location
+            </h2>
+
+            @if (voiture != null)
+            {
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title text-primary fw-bold">
+                            @voiture.Marque @voiture.Model
+                        </h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-1"><i class="bi bi-tag"></i> <strong>Matricule:</strong> @voiture.Matricule</p>
+                                <p class="mb-1"><i class="bi bi-calendar3"></i> <strong>Année:</strong> @voiture.Annee</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1"><i class="bi bi-speedometer2"></i> <strong>Kilométrage:</strong> @voiture.Kilometrage km</p>
+                                <h4 class="text-success mb-0">
+                                    @voiture.PrixParJour.ToString("F2") DT <small class="text-muted">/ jour</small>
+                                </h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <div class="card shadow">
+                <div class="card-body">
+                    <form asp-action="Create" method="post" id="locationForm">
+                        <input type="hidden" asp-for="IdVoiture" />
+
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                        <!-- CLIENT -->
+                        <div class="mb-3">
+                            <label asp-for="IdClient" class="form-label fw-bold">
+                                <i class="bi bi-person"></i> Client *
+                            </label>
+                            <select asp-for="IdClient" class="form-select" required>
+                                <option value="">-- Sélectionnez un client --</option>
+                                @if (ViewBag.Clients != null)
+                                {
+                                    @foreach (var client in ViewBag.Clients as IEnumerable<RentCar.Models.Client>)
+                                    {
+                                        <option value="@client.IdClient">
+                                            @client.Nom @client.Prenom - @client.Telephone
+                                        </option>
+                                    }
+                                }
+                            </select>
+                            <span asp-validation-for="IdClient" class="text-danger"></span>
+                        </div>
+
+                        <!-- KILOMÉTRAGE -->
+                        <div class="mb-3">
+                            <label asp-for="KilometrageDepart" class="form-label fw-bold">
+                                <i class="bi bi-speedometer"></i> Kilométrage de départ
+                            </label>
+                            <input asp-for="KilometrageDepart"
+                                   class="form-control"
+                                   type="number"
+                                   min="0"
+                                   value="@(voiture?.Kilometrage ?? 0)" />
+                            <span asp-validation-for="KilometrageDepart" class="text-danger"></span>
+                        </div>
+
+                        <!-- DATES -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="DateDebut" class="form-label fw-bold">
+                                    <i class="bi bi-calendar-event"></i> Date de début *
+                                </label>
+                                <input asp-for="DateDebut"
+                                       class="form-control"
+                                       type="date"
+                                       id="dateDebut"
+                                       required />
+                                <span asp-validation-for="DateDebut" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="DateFin" class="form-label fw-bold">
+                                    <i class="bi bi-calendar-check"></i> Date de fin *
+                                </label>
+                                <input asp-for="DateFin"
+                                       class="form-control"
+                                       type="date"
+                                       id="dateFin"
+                                       required />
+                                <span asp-validation-for="DateFin" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <!-- Calcul automatique du prix -->
+                        <div class="alert alert-info" id="prixEstime" style="display: none;">
+                            <i class="bi bi-calculator"></i>
+                            <strong>Prix estimé:</strong> <span id="montantTotal">0</span> DT
+                            (<span id="nombreJours">0</span> jour(s))
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a asp-action="Index" asp-controller="Home" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Annuler
+                            </a>
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-circle"></i> Confirmer la location
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        const dateDebut = document.getElementById("dateDebut");
+        const dateFin = document.getElementById("dateFin");
+        const prixEstime = document.getElementById("prixEstime");
+        const montantTotal = document.getElementById("montantTotal");
+        const nombreJours = document.getElementById("nombreJours");
+        const today = new Date().toISOString().split("T")[0];
+        const prixParJour = @(voiture?.PrixParJour ?? 0);
+
+        // Définir la date minimum à aujourd'hui
+        dateDebut.min = today;
+        dateFin.min = today;
+
+        // Calculer le prix estimé
+        function calculerPrix() {
+            if (dateDebut.value && dateFin.value) {
+                const debut = new Date(dateDebut.value);
+                const fin = new Date(dateFin.value);
+                const diff = Math.ceil((fin - debut) / (1000 * 60 * 60 * 24));
+
+                if (diff >= 1) {
+                    nombreJours.textContent = diff;
+                    montantTotal.textContent = (diff * prixParJour).toFixed(2);
+                    prixEstime.style.display = 'block';
+                } else {
+                    prixEstime.style.display = 'none';
+                }
+            }
+        }
+
+        // Quand la date de début change
+        dateDebut.addEventListener("change", function() {
+            dateFin.min = dateDebut.value;
+            if (dateFin.value && dateFin.value < dateDebut.value) {
+                dateFin.value = dateDebut.value;
+            }
+            calculerPrix();
+        });
+
+        dateFin.addEventListener("change", calculerPrix);
+
+        // Calculer au chargement si les dates sont pré-remplies
+        calculerPrix();
+    </script>
+}

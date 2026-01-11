@@ -1,0 +1,283 @@
+﻿@model IEnumerable<RentCar.DTOs.VoitureDTO>
+@{
+    ViewData["Title"] = "Location de Voitures";
+}
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">🚗 RentCar</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link active" href="/">Accueil</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/Voiture/List">Voitures</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/Location/List">Locations</a>
+                </li>
+            </ul>
+
+            <!-- Right side of navbar -->
+            <span class="navbar-text fw-bold text-primary">
+                👩‍💻 mariam chrif
+            </span>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<div class="bg-primary text-white py-5 mb-4">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h1 class="display-4 fw-bold">🚗 RentCar </h1>
+                <p class="lead">Louez la voiture de vos rêves en quelques clics</p>
+                <p class="mb-0">Disponible 24h/24 - Service client à votre écoute</p>
+            </div>
+            <div class="col-lg-4 text-end">
+                <a asp-controller="Client" asp-action="Create" class="btn btn-light btn-lg">
+                    <i class="bi bi-person-plus"></i> Nouveau Client
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Filtres et Recherche -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" id="searchInput" class="form-control" placeholder="🔍 Rechercher par marque, modèle...">
+                </div>
+                <div class="col-md-3">
+                    <select id="filterDispo" class="form-select">
+                        <option value="all">Toutes les voitures</option>
+                        <option value="disponible" selected>Disponibles uniquement</option>
+                        <option value="non-disponible">Non disponibles</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select id="sortBy" class="form-select">
+                        <option value="default">Trier par...</option>
+                        <option value="prix-asc">Prix croissant</option>
+                        <option value="prix-desc">Prix décroissant</option>
+                        <option value="annee-desc">Plus récentes</option>
+                        <option value="marque-asc">Marque A-Z</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                        <i class="bi bi-arrow-counterclockwise"></i> Réinitialiser
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Messages TempData -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Liste des voitures -->
+    @if (Model != null && Model.Any())
+    {
+        <div class="row" id="voituresContainer">
+            @foreach (var voiture in Model)
+            {
+                <div class="col-lg-4 col-md-6 mb-4 voiture-card"
+                     data-marque="@voiture.Marque.ToLower()"
+                     data-model="@voiture.Model.ToLower()"
+                     data-prix="@voiture.PrixParJour"
+                     data-annee="@voiture.Annee"
+                     data-dispo="@(voiture.Disponible ? "disponible" : "non-disponible")">
+                    <div class="card h-100 shadow-sm hover-shadow">
+                        <!-- Badge de disponibilité -->
+                        <div class="position-relative">
+                            @if (voiture.Disponible)
+                            {
+                                <span class="badge bg-success position-absolute top-0 end-0 m-3">
+                                    <i class="bi bi-check-circle"></i> Disponible
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger position-absolute top-0 end-0 m-3">
+                                    <i class="bi bi-x-circle"></i> Louée
+                                </span>
+                            }
+
+                            <!-- Image placeholder -->
+                            <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                                <i class="bi bi-car-front" style="font-size: 4rem; color: #0d6efd;"></i>
+                            </div>
+                        </div>
+
+                        <div class="card-body">
+                            <h5 class="card-title text-primary fw-bold">@voiture.Marque @voiture.Model</h5>
+
+                            <div class="mb-3">
+                                <small class="text-muted">
+                                    <i class="bi bi-tag"></i> @voiture.Matricule
+                                </small>
+                            </div>
+
+                            <ul class="list-unstyled">
+                                <li><i class="bi bi-calendar3 text-muted"></i> <strong>Année:</strong> @voiture.Annee</li>
+                                <li><i class="bi bi-palette text-muted"></i> <strong>Couleur:</strong> @voiture.Couleur</li>
+                                <li><i class="bi bi-speedometer2 text-muted"></i> <strong>Kilométrage:</strong> @voiture.Kilometrage km</li>
+                            </ul>
+
+                            <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+                                <div>
+                                    <h4 class="text-success mb-0">@voiture.PrixParJour.ToString("F2") <small>DT</small></h4>
+                                    <small class="text-muted">par jour</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-footer bg-transparent border-0">
+                            <div class="d-grid gap-2">
+                                @if (voiture.Disponible)
+                                {
+                                    <a class="btn btn-primary"
+                                       asp-controller="Location"
+                                       asp-action="Create"
+                                       asp-route-voitureId="@voiture.Id">
+                                        <i class="bi bi-calendar-check"></i> Louer maintenant
+                                    </a>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-secondary" disabled>
+                                        <i class="bi bi-lock"></i> Non disponible
+                                    </button>
+                                }
+
+                                <a class="btn btn-outline-primary"
+                                   asp-controller="Voiture"
+                                   asp-action="Details"
+                                   asp-route-id="@voiture.Id">
+                                    <i class="bi bi-info-circle"></i> Détails
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div id="noResults" class="alert alert-info text-center" style="display: none;">
+            <i class="bi bi-search"></i> Aucune voiture ne correspond à votre recherche.
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning text-center">
+            <i class="bi bi-exclamation-triangle"></i> Aucune voiture disponible pour le moment.
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const filterDispo = document.getElementById('filterDispo');
+        const sortBy = document.getElementById('sortBy');
+        const voituresContainer = document.getElementById('voituresContainer');
+        const noResults = document.getElementById('noResults');
+
+        function filterAndSort() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const dispoFilter = filterDispo.value;
+            const sortOption = sortBy.value;
+
+            let cards = Array.from(document.querySelectorAll('.voiture-card'));
+            let visibleCount = 0;
+
+            // Filter
+            cards.forEach(card => {
+                const marque = card.dataset.marque;
+                const model = card.dataset.model;
+                const dispo = card.dataset.dispo;
+
+                const matchesSearch = marque.includes(searchTerm) || model.includes(searchTerm);
+                const matchesDispo = dispoFilter === 'all' || dispo === dispoFilter;
+
+                if (matchesSearch && matchesDispo) {
+                    card.style.display = '';
+                    visibleCount++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            // Sort
+            if (sortOption !== 'default') {
+                cards.sort((a, b) => {
+                    switch(sortOption) {
+                        case 'prix-asc':
+                            return parseFloat(a.dataset.prix) - parseFloat(b.dataset.prix);
+                        case 'prix-desc':
+                            return parseFloat(b.dataset.prix) - parseFloat(a.dataset.prix);
+                        case 'annee-desc':
+                            return parseInt(b.dataset.annee) - parseInt(a.dataset.annee);
+                        case 'marque-asc':
+                            return a.dataset.marque.localeCompare(b.dataset.marque);
+                        default:
+                            return 0;
+                    }
+                });
+
+                cards.forEach(card => voituresContainer.appendChild(card));
+            }
+
+            noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+        }
+
+        function resetFilters() {
+            searchInput.value = '';
+            filterDispo.value = 'disponible';
+            sortBy.value = 'default';
+            filterAndSort();
+        }
+
+        searchInput.addEventListener('input', filterAndSort);
+        filterDispo.addEventListener('change', filterAndSort);
+        sortBy.addEventListener('change', filterAndSort);
+
+        // Hover effect
+        const style = document.createElement('style');
+        style.textContent = `
+            .hover-shadow {
+                transition: transform 0.3s ease, box-shadow 0.3s ease;
+            }
+            .hover-shadow:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15) !important;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+}

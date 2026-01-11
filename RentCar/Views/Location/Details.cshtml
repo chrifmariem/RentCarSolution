@@ -1,0 +1,55 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+@model RentCar.DTOs.LocationDTO
+
+@{
+    ViewData["Title"] = "Détails Location";
+}
+
+<div class="container mt-4">
+
+    <h2>Détails de la Location #@Model.Id</h2>
+
+    <table class="table table-bordered">
+        <tr>
+            <th>Client</th>
+            <td>@Model.NomClient</td>
+        </tr>
+
+        <tr>
+            <th>Voiture</th>
+            <td>@Model.MarqueVoiture - @Model.MatriculeVoiture</td>
+        </tr>
+
+        <tr>
+            <th>Date Début</th>
+            <td>@Model.DateDebut.ToShortDateString()</td>
+        </tr>
+
+        <tr>
+            <th>Date Fin</th>
+            <td>@Model.DateFin.ToShortDateString()</td>
+        </tr>
+
+        <tr>
+            <th>Nombre de jours</th>
+            <td>@Model.NombreJours</td>
+        </tr>
+
+        <tr>
+            <th>Prix total</th>
+            <td class="fw-bold text-success">@Model.PrixTotal DT</td>
+        </tr>
+
+        <tr>
+            <th>Statut</th>
+            <td>@Model.Statut</td>
+        </tr>
+    </table>
+
+    <a asp-action="List" class="btn btn-secondary">Retour</a>
+
+</div>
